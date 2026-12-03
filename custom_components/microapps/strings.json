@@ -1,0 +1,11 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Micro Apps",
+        "description": "Serves micro apps from /config/microapps and from integrations that ship one, for host apps such as a wall panel."
+      }
+    },
+    "abort": { "single_instance_allowed": "Micro Apps is already set up." }
+  }
+}

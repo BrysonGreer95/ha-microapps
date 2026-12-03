@@ -1,0 +1,106 @@
+# Checks for PRs into main. Merge only when they pass:
+#   verify         - scripts/verify.sh (ruff, format check, pytest) on every PR push.
+#   audit-gemini   - whole-repo audit by Gemini (Google), free tier key.
+#                    Runs on opened, ready_for_review, reopened, workflow_dispatch, or when the PR
+#                    has the run-audit label (adding the label, or a later push while it is on).
+#                    Not on an ordinary synchronize push.
+#   audit-grok     - same events as audit-gemini; runs when the repo variable AUDIT_GROK is "true"
+# Set AUDIT_GEMINI to "false" to turn the Gemini audit off.
+# The audit code is shared: BrysonGreer95/audit-kit.
+
+name: Checks
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}-${{ github.event.action || github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+      - run: pip install -r requirements-test.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: scripts/verify.sh
+
+  audit-gemini:
+    if: >-
+      vars.AUDIT_GEMINI != 'false' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event.action == 'opened' ||
+        github.event.action == 'ready_for_review' ||
+        github.event.action == 'reopened' ||
+        (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'run-audit')) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'run-audit')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: BrysonGreer95/audit-kit@v1
+        with:
+          provider: gemini
+          api-key: ${{ secrets.GEMINI_API_KEY }}
+          model: ${{ vars.GEMINI_MODEL }}
+          base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          pr: ${{ github.event.pull_request.number }}
+          github-token: ${{ github.token }}
+
+  audit-grok:
+    if: >-
+      vars.AUDIT_GROK == 'true' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        github.event.action == 'opened' ||
+        github.event.action == 'ready_for_review' ||
+        github.event.action == 'reopened' ||
+        (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'run-audit')) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'run-audit')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: BrysonGreer95/audit-kit@v1
+        with:
+          provider: xai
+          api-key: ${{ secrets.XAI_API_KEY }}
+          model: ${{ vars.GROK_MODEL }}
+          base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          pr: ${{ github.event.pull_request.number }}
+          github-token: ${{ github.token }}
