@@ -63,7 +63,7 @@ Grant the least that works. The host shows nothing at install time; the manifest
 
 ## Serving
 
-`GET /microapps/<id>/<path>` serves the app's files. No login is needed, because iframes and web views can't send one, so **a micro app folder must not contain secrets**: it is as public as `/config/www`. Paths can't leave the app's folder. Responses send `Cache-Control: no-cache` with an `ETag`, so updates show up on the next open.
+`GET /microapps/<id>/<path>` serves the app's files. No login is needed, because iframes and web views can't send one, so **a micro app folder must not contain secrets**: it is as public as `/config/www`. Paths can't leave the app's folder. Responses send `Cache-Control: no-cache` with an `ETag`, so updates show up on the next open, and `Access-Control-Allow-Origin: *`, because a sandboxed frame has an opaque origin and loads module scripts in CORS mode.
 
 `GET /microapps/_sdk/microapps-sdk.js` serves the SDK that matches the installed integration.
 
@@ -122,6 +122,7 @@ JSON objects, sent with `postMessage` (web) or the web view's message channel (n
 | `storage_set` | `key`, `value` (JSON, up to 64 KB per app) | `null` |
 | `close` | | `null`, then the host closes the app. |
 | `haptic` | `style`: `light`, `medium`, `success`, `warning` | `null`. Hosts without haptics ignore it. |
+| `activity` | | `null`. The SDK sends it on touches and key presses, at most every 10 seconds, because a host can't see input inside the frame. Hosts with a sleep timer treat it as use. |
 
 Error codes: `not_allowed` (permissions), `bad_request` (malformed), `ha_error` (Home Assistant refused; `message` has its text), `unavailable` (no connection), `unknown_type`.
 

@@ -131,3 +131,12 @@ test("no host throws no_host", async () => {
   win.parent = win;
   await assert.rejects(connect({ window: win }), (err) => err.code === "no_host");
 });
+
+test("touches report activity, at most every 10 seconds", async () => {
+  const { win, sent } = fakeFrame(host({ activity: () => ({ ok: true, result: null }) }));
+  await connect({ window: win });
+  win.dispatchEvent(new Event("pointerdown"));
+  win.dispatchEvent(new Event("pointerdown"));
+  win.dispatchEvent(new Event("keydown"));
+  assert.equal(sent.filter((m) => m.type === "activity").length, 1);
+});

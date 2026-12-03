@@ -27,6 +27,7 @@ async def test_serves_files_without_auth_and_no_cache(hass, hass_client_no_auth,
     assert resp.status == 200
     assert await resp.text() == "<p>hi</p>"
     assert resp.headers["Cache-Control"] == "no-cache"
+    assert resp.headers["Access-Control-Allow-Origin"] == "*"
     etag = resp.headers["ETag"]
 
     again = await client.get("/microapps/demo/index.html", headers={"If-None-Match": etag})

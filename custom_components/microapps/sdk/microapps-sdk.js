@@ -4,6 +4,7 @@
 export const SDK_VERSION = "1.0.0";
 const PROTOCOL = 1;
 const DEFAULT_TIMEOUT = 15000;
+const ACTIVITY_EVERY = 10000;
 
 export class MicroAppError extends Error {
   constructor(code, message) {
@@ -181,6 +182,18 @@ export async function connect(options = {}) {
   };
 
   const hello = await request("hello", { sdk: SDK_VERSION });
+
+  // The host can't see input inside the frame; tell it someone is using the app.
+  let lastActivity = 0;
+  const onInput = () => {
+    const now = Date.now();
+    if (now - lastActivity < ACTIVITY_EVERY) return;
+    lastActivity = now;
+    request("activity").catch(() => {});
+  };
+  win.addEventListener("pointerdown", onInput, { passive: true });
+  win.addEventListener("keydown", onInput, { passive: true });
+
   app.host = hello.host;
   app.app = hello.app;
   app.context = hello.context;

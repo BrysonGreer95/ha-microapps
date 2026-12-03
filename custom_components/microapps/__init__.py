@@ -30,7 +30,13 @@ SCAN_TTL = 5.0
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
-NO_CACHE = {"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"}
+# Sandboxed frames have an opaque origin and load module scripts in CORS mode, so files need
+# Access-Control-Allow-Origin. They are public anyway (see the spec's Serving section).
+FILE_HEADERS = {
+    "Cache-Control": "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+}
 
 
 class MicroAppsRegistry:
@@ -77,7 +83,7 @@ class MicroAppFileView(HomeAssistantView):
             )
         if target is None:
             raise web.HTTPNotFound
-        return web.FileResponse(target, headers=NO_CACHE)
+        return web.FileResponse(target, headers=FILE_HEADERS)
 
 
 def _sdk_file(path: str) -> Path | None:
