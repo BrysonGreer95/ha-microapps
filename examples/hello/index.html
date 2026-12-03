@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Hello Lights</title>
+  <style>
+    body { margin: 0; padding: calc(var(--ma-inset-top, 0px) + 16px) 16px calc(var(--ma-inset-bottom, 0px) + 16px);
+      background: var(--ma-ground, #f4f6f4); color: var(--ma-ink, #1c2334); font-family: var(--ma-font, system-ui); }
+    h1 { font-size: 22px; margin: 0 0 12px; }
+    button { display: flex; justify-content: space-between; width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 16px;
+      align-items: center; border: 1px solid var(--ma-line, #e5e7eb); border-radius: var(--ma-radius-small, 12px);
+      background: var(--ma-card, #fff); color: inherit; font: inherit; }
+    button.on { background: var(--ma-accent-tint, #def0e2); }
+  </style>
+</head>
+<body>
+  <h1>Lights</h1>
+  <div id="list">Connecting…</div>
+  <script type="module">
+    import { connect } from "/microapps/_sdk/microapps-sdk.js";
+    const list = document.getElementById("list");
+    try {
+      const app = await connect();
+      const ids = (await app.getStates()).map((s) => s.entity_id).filter((id) => id.startsWith("light."));
+      app.subscribeEntities(ids, (states) => {
+        list.replaceChildren(
+          ...Object.values(states).map((s) => {
+            const b = document.createElement("button");
+            b.className = s.state === "on" ? "on" : "";
+            b.textContent = s.attributes.friendly_name || s.entity_id;
+            b.append(Object.assign(document.createElement("span"), { textContent: s.state }));
+            b.onclick = () => app.callService("light", "toggle", {}, { entity_id: s.entity_id });
+            return b;
+          }),
+        );
+      });
+    } catch (err) {
+      list.textContent = err.message;
+    }
+  </script>
+</body>
+</html>

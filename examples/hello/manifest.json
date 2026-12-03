@@ -1,0 +1,13 @@
+{
+  "manifest_version": 1,
+  "id": "hello-lights",
+  "name": "Hello Lights",
+  "version": "1.0.0",
+  "description": "Example: list lights and toggle them.",
+  "entry": "index.html",
+  "icon": "icon.svg",
+  "permissions": {
+    "entities": ["light.*"],
+    "services": ["light.toggle"]
+  }
+}
